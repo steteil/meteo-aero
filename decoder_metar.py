@@ -18,14 +18,23 @@ def decoder_metar(metar):
         "vent": "Non disponible",
         "visibilite": "Non disponible",
         "temperature": "Non disponible",
-        "point_rosee": "Non disponible"
+        "point_rosee": "Non disponible",
+        "nuages": [],
+        "temps_present": []
     }
 
     groupes = metar.split()
 
+    couvertures = {
+        "FEW": "Quelques nuages",
+        "SCT": "Nuages épars",
+        "BKN": "Nuages fragmentés",
+        "OVC": "Ciel couvert"
+    }
+
     for groupe in groupes:
 
-        # Vent : direction, vitesse et éventuelle rafale
+        # Vent
         vent = re.match(
             r"^(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT$",
             groupe
@@ -53,9 +62,7 @@ def decoder_metar(metar):
                 metres = int(groupe)
 
                 if metres >= 1000:
-                    resultat["visibilite"] = (
-                        f"{metres / 1000:g} km"
-                    )
+                    resultat["visibilite"] = f"{metres / 1000:g} km"
                 else:
                     resultat["visibilite"] = f"{metres} m"
 
@@ -76,4 +83,111 @@ def decoder_metar(metar):
                 f"{decoder_temperature(rosee)} °C"
             )
 
+        # Nuages
+        nuage = re.fullmatch(
+            r"(FEW|SCT|BKN|OVC)(\d{3}|///)(CB|TCU|///)?",
+            groupe
+        )
+
+        if nuage:
+            code, hauteur, type_nuage = nuage.groups()
+
+            if hauteur == "///":
+                altitude = "Hauteur inconnue"
+            else:
+                altitude = f"{int(hauteur) * 100} ft"
+
+            resultat["nuages"].append({
+                "code": code,
+                "couverture": couvertures[code],
+                "altitude": altitude,
+                "type": type_nuage if type_nuage in ("CB", "TCU") else None,
+                "temps_present": []
+            })
+            
+        # Phénomènes météorologiques
+        temps = decoder_temps_present(groupe)
+
+        if temps:
+            resultat["temps_present"].append(temps)
+
     return resultat
+
+
+def decoder_temps_present(groupe):
+    """Traduit un groupe de phénomène météorologique."""
+
+    intensites = {
+        "-": "faible",
+        "+": "forte",
+        "": "modérée"
+    }
+
+    descripteurs = {
+        "MI": "bancs de",
+        "PR": "partiel",
+        "BC": "bancs de",
+        "DR": "chasse basse de",
+        "BL": "chasse élevée de",
+        "SH": "averses de",
+        "TS": "orage avec",
+        "FZ": "verglaçant"
+    }
+
+    phenomenes = {
+        "DZ": "bruine",
+        "RA": "pluie",
+        "SN": "neige",
+        "SG": "neige en grains",
+        "IC": "cristaux de glace",
+        "PL": "granules de glace",
+        "GR": "grêle",
+        "GS": "grésil",
+        "UP": "précipitations inconnues",
+        "BR": "brume",
+        "FG": "brouillard",
+        "FU": "fumée",
+        "VA": "cendres volcaniques",
+        "DU": "poussière",
+        "SA": "sable",
+        "HZ": "brume sèche",
+        "PO": "tourbillons de poussière",
+        "SQ": "grains",
+        "FC": "trombe ou nuage en entonnoir",
+        "SS": "tempête de sable",
+        "DS": "tempête de poussière"
+    }
+
+    correspondance = re.fullmatch(
+        r"([+-]?)(MI|PR|BC|DR|BL|SH|TS|FZ)?"
+        r"(DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS)+",
+        groupe
+    )
+
+    if not correspondance:
+        return None
+
+    intensite, descripteur, codes = correspondance.groups()
+
+    elements = re.findall(
+        r"DZ|RA|SN|SG|IC|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS",
+        codes
+    )
+
+    description = " et ".join(
+        phenomenes[code] for code in elements
+    )
+
+    if descripteur:
+        prefixe = descripteurs[descripteur]
+
+        if descripteur == "TS":
+            description = f"{prefixe} {description}"
+        else:
+            description = f"{prefixe} {description}"
+
+    if intensite:
+        niveau = intensites[intensite]
+        description += f" ({niveau})"
+
+    return description.capitalize()

@@ -120,6 +120,12 @@ footer {
     font-size: 12px;
 }
 
+.parameter strong {
+    display: block;
+    font-size: 17px;
+    line-height: 1.5;
+}
+
 @media (max-width: 650px) {
     header {
         padding: 18px;

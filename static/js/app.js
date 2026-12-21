@@ -41,6 +41,29 @@ async function chargerMeteo(icao) {
 				<small>Point de rosée</small>
 				<strong>${p.point_rosee}</strong>
 			</div>
+			
+			<div class="parameter">
+				<small>Nuages</small>
+				<strong>
+					${p.nuages.length === 0
+						? "Non renseignés"
+						: p.nuages.map(n =>
+							`${n.code} ${n.altitude}`
+						).join(" / ")
+					}
+				</strong>
+			</div>
+			
+			<div class="parameter">
+				<small>Temps présent</small>
+				<strong>
+					${p.temps_present.length === 0
+						? "Aucun phénomène signalé"
+						: p.temps_present.join(" / ")
+					}
+				</strong>
+			</div>
+			
 		`;
 		
         taf.textContent = donnees.taf;

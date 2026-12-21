@@ -1,0 +1,137 @@
+
+:root {
+    --background: #0b1424;
+    --panel: #142238;
+    --panel-light: #1b2d46;
+    --border: #293d57;
+    --text: #e8eff8;
+    --muted: #91a4bb;
+    --accent: #55b8e8;
+    --green: #4bc99b;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+}
+
+header {
+    background: #101e32;
+    border-bottom: 1px solid var(--border);
+    padding: 20px 35px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: 1px;
+}
+
+header span {
+    color: var(--accent);
+}
+
+.container {
+    max-width: 1150px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+.aerodrome {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+select {
+    background: var(--panel-light);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 10px 15px;
+    border-radius: 6px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+}
+
+.card h2 {
+    margin-top: 0;
+    font-size: 18px;
+    color: var(--accent);
+}
+
+.metar {
+    font-family: monospace;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.parameters {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.parameter {
+    background: var(--panel-light);
+    padding: 15px;
+    border-radius: 7px;
+}
+
+.parameter small {
+    display: block;
+    color: var(--muted);
+    margin-bottom: 7px;
+}
+
+.parameter strong {
+    font-size: 20px;
+}
+
+.status {
+    color: var(--green);
+    font-size: 13px;
+}
+
+footer {
+    text-align: center;
+    color: var(--muted);
+    padding: 30px;
+    font-size: 12px;
+}
+
+@media (max-width: 650px) {
+    header {
+        padding: 18px;
+    }
+
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .aerodrome {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+}

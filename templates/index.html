@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 
@@ -6,14 +7,69 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Météo Aéro</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <body>
 
-    <h1>Météo Aéro</h1>
+    <header>
+        <h1>✈ MÉTÉO <span>AÉRO</span></h1>
+        <div class="status" id="statut">Connexion météo...</div>
+    </header>
 
-    <p>Bienvenue dans l'application météo aéronautique de Stéphane!</p>
+    <main class="container">
 
+        <section class="aerodrome">
+            <div>
+                <h2>Conditions météorologiques</h2>
+                <p>Consultation aéronautique</p>
+            </div>
+
+            <select id="aerodrome">
+				<option value="LFOH">LFOH - Le Havre-Octeville</option>
+				<option value="LFPG">LFPG - Paris Charles-de-Gaulle</option>
+				<option value="LFPO">LFPO - Paris-Orly</option>
+			</select>
+        </section>
+
+        <section class="grid">
+
+            <article class="card">
+                <h2>METAR</h2>
+                <p class="metar" id="metar">Chargement...</p>
+            </article>
+
+            <article class="card">
+                <h2>TAF</h2>
+                <p class="metar" id="taf">Chargement...</p>
+            </article>
+
+            <article class="card">
+                <h2>Observations</h2>
+
+                <div class="parameters">
+					<p>Chargement des observations...</p>
+				</div>
+            </article>
+
+            <article class="card">
+                <h2>Historique</h2>
+                <p>
+                    Les graphiques météorologiques seront
+                    disponibles prochainement.
+                </p>
+            </article>
+
+        </section>
+
+    </main>
+
+    <footer>
+        MÉTÉO AÉRO — Projet personnel d'apprentissage
+    </footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
-
 </html>

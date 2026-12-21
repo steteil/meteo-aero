@@ -108,6 +108,36 @@ select {
     font-size: 20px;
 }
 
+/* Organisation des périodes TAF */
+#taf-decode {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 15px;
+}
+
+/* Carte individuelle d'une période */
+.taf-period {
+    background: #17243a;
+    border: 1px solid #293b55;
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-width: 0;
+}
+
+.taf-period h3 {
+    font-size: 15px;
+    margin: 0 0 8px;
+    color: #8ebcff;
+}
+
+.taf-period p {
+    font-size: 13px;
+    line-height: 1.35;
+    margin: 4px 0;
+}
+
+
 .status {
     color: var(--green);
     font-size: 13px;
@@ -139,5 +169,13 @@ footer {
         align-items: flex-start;
         flex-direction: column;
         gap: 15px;
+    }
+	
+	#taf-decode {
+        grid-template-columns: 1fr;
+    }
+
+    .taf-period {
+        padding: 8px 10px;
     }
 }

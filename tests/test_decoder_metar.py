@@ -14,8 +14,13 @@ def test_decoder_metar():
     assert resultat["visibilite"] == "10 km ou plus"
     assert resultat["temperature"] == "9 °C"
     assert resultat["point_rosee"] == "8 °C"
+    assert resultat["qnh"] == "998 hPa"
 
+def test_decoder_qnh_absent():
+    metar = "METAR LFOH 212030Z AUTO 23009KT 9999 09/08"
+    resultat = decoder_metar(metar)
 
+    assert resultat["qnh"] == "Non disponible"
 
 def test_decoder_nuages():
     metar = (
@@ -48,3 +53,15 @@ def test_decoder_temps_present():
     assert decoder_temps_present("SHRA") == "Averses de pluie"
 
     assert decoder_temps_present("TSRA") == "Orage avec pluie"
+    
+def test_plafond_nuageux():
+    resultat = decoder_metar(
+        "METAR LFOH 212030Z 23009KT 9999 FEW006 BKN018 OVC024 09/08 Q0998"
+    )
+    assert resultat["plafond"] == "1800 ft"
+    
+def test_sans_plafond_nuageux():
+    resultat = decoder_metar(
+        "METAR LFOH 212030Z 23009KT 9999 FEW006 SCT018 09/08 Q0998"
+    )
+    assert resultat["plafond"] == "Non déterminé"

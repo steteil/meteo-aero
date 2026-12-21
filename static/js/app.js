@@ -20,7 +20,41 @@ async function chargerMeteo(icao) {
 		metar.textContent = donnees.metar;
 
 		const p = donnees.parametres;
+		
+		const t = donnees.parametres_taf;
+		
+		const tafDecode = document.querySelector("#taf-decode");
 
+		tafDecode.innerHTML = t.periodes.map(periode => {
+			const titre = periode.type === "BASE"
+				? "Prévision initiale"
+				: periode.type === "PROB_TEMPO"
+					? `Probabilité ${periode.probabilite}% - TEMPO`
+					: periode.type === "PROB"
+						? `Probabilité ${periode.probabilite}%`
+						: periode.type;
+
+			return `
+				<div class="taf-period">
+					<h3>${titre}</h3>
+					<p><strong>Période :</strong> ${periode.periode || "Début de validité"}</p>
+					<p><strong>Vent :</strong> ${periode.vent}</p>
+					<p><strong>Visibilité :</strong> ${periode.visibilite}</p>
+					<p><strong>Nuages :</strong> ${
+						periode.nuages.length
+							? periode.nuages.map(n => `${n.code} ${n.altitude}`).join(" / ")
+							: "Non renseignés"
+					}</p>
+					<p><strong>Temps :</strong> ${
+						periode.temps_present.length
+							? periode.temps_present.join(" / ")
+							: "Aucun phénomène signalé"
+					}</p>
+				</div>
+			`;
+		}).join("");
+		
+		
 		document.querySelector(".parameters").innerHTML = `
 			<div class="parameter">
 				<small>Vent</small>
@@ -43,6 +77,11 @@ async function chargerMeteo(icao) {
 			</div>
 			
 			<div class="parameter">
+				<small>QNH</small>
+				<strong>${p.qnh}</strong>
+			</div>
+			
+			<div class="parameter">
 				<small>Nuages</small>
 				<strong>
 					${p.nuages.length === 0
@@ -52,6 +91,11 @@ async function chargerMeteo(icao) {
 						).join(" / ")
 					}
 				</strong>
+			</div>
+			
+			<div class="parameter">
+				<small>Plafond nuageux</small>
+				<strong>${p.plafond}</strong>
 			</div>
 			
 			<div class="parameter">

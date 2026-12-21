@@ -1,4 +1,5 @@
 from decoder_metar import decoder_metar
+from decoder_taf import decoder_taf
 from flask import Flask, render_template, jsonify
 import requests
 
@@ -48,15 +49,16 @@ def meteo(icao):
     try:
         metar = recuperer_meteo("metar", icao)
         parametres = decoder_metar(metar)
-        
         taf = recuperer_meteo("taf", icao)
+        parametres_taf = decoder_taf(taf)
 
         return jsonify({
             "aerodrome": AERODROMES[icao],
             "icao": icao,
             "metar": metar or "Aucun METAR disponible.",
             "taf": taf or "Aucun TAF disponible.",
-            "parametres": parametres
+            "parametres": parametres,
+            "parametres_taf": parametres_taf,
         })
 
     except requests.RequestException:

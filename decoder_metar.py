@@ -20,7 +20,9 @@ def decoder_metar(metar):
         "temperature": "Non disponible",
         "point_rosee": "Non disponible",
         "nuages": [],
-        "temps_present": []
+        "temps_present": [],
+        "qnh": "Non disponible",
+        "plafond": "Non déterminé",
     }
 
     groupes = metar.split()
@@ -110,6 +112,27 @@ def decoder_metar(metar):
 
         if temps:
             resultat["temps_present"].append(temps)
+            
+        # Pression atmosphérique (QNH)
+        qnh = re.fullmatch(r"Q(\d{4})", groupe)
+
+        if qnh:
+            resultat["qnh"] = f"{int(qnh.group(1))} hPa"
+            
+        # Calcul du plafond nuageux
+        plafonds = [
+            nuage["altitude"]
+            for nuage in resultat["nuages"]
+            if nuage["code"] in ("BKN", "OVC")
+            and nuage["altitude"] != "Hauteur inconnue"
+        ]
+
+        if plafonds:
+            altitude = min(
+                int(plafond.split()[0])
+                for plafond in plafonds
+            )
+            resultat["plafond"] = f"{altitude} ft"
 
     return resultat
 

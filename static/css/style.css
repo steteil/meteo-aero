@@ -137,6 +137,14 @@ select {
     margin: 4px 0;
 }
 
+.taf-prob {
+    border: 1px dashed #d6a64f;
+    background: #292a32;
+}
+
+.taf-prob h3 {
+    color: #e8bd70;
+}
 
 .status {
     color: var(--green);

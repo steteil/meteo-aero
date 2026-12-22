@@ -69,8 +69,28 @@ def decoder_nuages_taf(groupe):
         "type": type_nuage if type_nuage in ("CB", "TCU") else None
     }
 
+def extraire_horaires_periode(periode):
+    if not periode:
+        return None, None
 
+    resultat = re.fullmatch(r"(\d{4})/(\d{4})", periode)
 
+    if not resultat:
+        return None, None
+
+    debut, fin = resultat.groups()
+
+    return debut, fin
+
+def heure_continue(horaire, jour_reference):
+    if not horaire:
+        return None
+
+    jour = int(horaire[:2])
+    heure = int(horaire[2:4])
+
+    return (jour - jour_reference) * 24 + heure
+    
 def decoder_periode_taf(groupes):
     periodes = []
     periode_actuelle = None
@@ -104,9 +124,13 @@ def decoder_periode_taf(groupes):
 
         # Nouvelle prévision FM
         if re.fullmatch(r"FM\d{6}", groupe):
+            horaire = groupe[2:]
+
             nouveau = {
                 "type": "FM",
-                "periode": groupe[2:],
+                "periode": horaire,
+                "debut": horaire,
+                "fin": None,
                 "probabilite": None,
                 "groupes": []
             }
@@ -121,9 +145,13 @@ def decoder_periode_taf(groupes):
                 periode = groupes[i + 1]
                 i += 1
 
+            debut, fin = extraire_horaires_periode(periode)
+
             nouveau = {
                 "type": groupe,
                 "periode": periode,
+                "debut": debut,
+                "fin": fin,
                 "probabilite": None,
                 "groupes": []
             }
@@ -145,9 +173,13 @@ def decoder_periode_taf(groupes):
                 periode = groupes[i + 1]
                 i += 1
 
+            debut, fin = extraire_horaires_periode(periode)
+
             nouveau = {
                 "type": type_groupe,
                 "periode": periode,
+                "debut": debut,
+                "fin": fin,
                 "probabilite": probabilite,
                 "groupes": []
             }
@@ -166,6 +198,8 @@ def decoder_periode_taf(groupes):
             periode_actuelle = {
                 "type": "BASE",
                 "periode": None,
+                "debut": None,
+                "fin": None,
                 "probabilite": None,
                 "groupes": [groupe]
             }
@@ -212,8 +246,26 @@ def decoder_parametres_periodes(periodes):
         "nuages": [],
         "temps_present": []
     }
+    
+    jour_reference = None
 
     for periode in periodes:
+        if periode.get("debut"):
+            jour_reference = int(periode["debut"][:2])
+            break
+    
+    for periode in periodes:
+        
+        periode["debut_h"] = (
+            heure_continue(periode.get("debut"), jour_reference)
+            if jour_reference is not None else None
+        )
+
+        periode["fin_h"] = (
+            heure_continue(periode.get("fin"), jour_reference)
+            if jour_reference is not None else None
+        )
+        
         parametres = decoder_groupes_taf(periode["groupes"])
 
         # Les groupes temporaires et probabilistes
@@ -259,6 +311,13 @@ def decoder_taf(taf):
         return resultat
 
     groupes = taf.split()
+    
+    for groupe in groupes:
+        if re.fullmatch(r"\d{4}/\d{4}", groupe):
+            debut_validite = groupe.split("/")[0]
+            break
+    else:
+        debut_validite = None
 
     for i, groupe in enumerate(groupes):
         # Aérodrome
@@ -294,7 +353,11 @@ def decoder_taf(taf):
         if temps:
             resultat["temps_present"].append(temps)
     
-    resultat["periodes"] = decoder_parametres_periodes(
-        decoder_periode_taf(groupes)
-)    
+    periodes = decoder_periode_taf(groupes)
+
+    if periodes and debut_validite and periodes[0]["type"] == "BASE":
+        periodes[0]["debut"] = debut_validite
+
+    resultat["periodes"] = decoder_parametres_periodes(periodes)
+
     return resultat

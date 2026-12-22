@@ -1,5 +1,5 @@
 
-from decoder_taf import decoder_taf, decoder_periode_taf,decoder_parametres_periodes
+from decoder_taf import decoder_taf, decoder_periode_taf,decoder_parametres_periodes,extraire_horaires_periode,heure_continue
 
 
 def test_decoder_taf():
@@ -252,3 +252,140 @@ def test_fm_conserve_parametres_non_modifies():
 
     assert fm["conditions_apres"]["visibilite"] == "10 km ou plus"
     assert fm["conditions_apres"]["nuages"][0]["altitude"] == "2000 ft"
+    
+def test_probabilite_ne_modifie_pas_conditions_dominantes():
+    periodes = [
+        {
+            "type": "BASE",
+            "periode": None,
+            "probabilite": None,
+            "groupes": ["23010KT", "9999", "BKN020"]
+        },
+        {
+            "type": "PROB",
+            "periode": "2206/2210",
+            "probabilite": 30,
+            "groupes": ["3000", "-RA"]
+        }
+    ]
+
+    resultat = decoder_parametres_periodes(periodes)
+
+    assert resultat[1]["type"] == "PROB"
+    assert resultat[1]["probabilite"] == 30
+    assert resultat[0]["vent"] == "230° à 10 kt"
+    assert resultat[0]["visibilite"] == "10 km ou plus"
+    assert resultat[1]["visibilite"] == "3000 m"
+    assert resultat[1]["temps_present"] == ["Pluie (faible)"]
+    
+def test_prob_tempo_ne_modifie_pas_conditions_dominantes():
+    periodes = [
+        {
+            "type": "BASE",
+            "periode": None,
+            "probabilite": None,
+            "groupes": ["23010KT", "9999", "BKN020"]
+        },
+        {
+            "type": "PROB_TEMPO",
+            "periode": "2206/2210",
+            "probabilite": 30,
+            "groupes": ["3000", "-RA"]
+        }
+    ]
+
+    resultat = decoder_parametres_periodes(periodes)
+
+    assert resultat[1]["type"] == "PROB_TEMPO"
+    assert resultat[1]["probabilite"] == 30
+    assert resultat[1]["visibilite"] == "3000 m"
+    assert resultat[1]["temps_present"] == ["Pluie (faible)"]
+
+    assert resultat[0]["visibilite"] == "10 km ou plus"
+    
+def test_becmg_conserve_visibilite_et_nuages():
+    taf = (
+        "TAF LFOH 220500Z 2206/2306 "
+        "33015G28KT 9999 BKN028 "
+        "BECMG 2212/2216 33010KT "
+        "BECMG 2223/2303 25012KT"
+    )
+
+    resultat = decoder_taf(taf)
+    periodes = resultat["periodes"]
+
+    assert periodes[1]["conditions_apres"]["visibilite"] == "10 km ou plus"
+    assert periodes[1]["conditions_apres"]["nuages"][0]["altitude"] == "2800 ft"
+
+    assert periodes[2]["conditions_apres"]["visibilite"] == "10 km ou plus"
+    assert periodes[2]["conditions_apres"]["nuages"][0]["altitude"] == "2800 ft"
+    
+def test_tempo_apres_becmg_ne_modifie_pas_conditions_dominantes():
+    taf = (
+        "TAF LFPO 220500Z 2206/2312 "
+        "33004KT 9999 BKN011 "
+        "PROB40 TEMPO 2206/2207 4000 -RA BKN008 "
+        "BECMG 2208/2210 SCT025 "
+        "TEMPO 2207/2213 32010G25KT"
+    )
+
+    resultat = decoder_taf(taf)
+    periodes = resultat["periodes"]
+
+    assert periodes[2]["type"] == "BECMG"
+    assert periodes[2]["conditions_apres"]["nuages"][0]["code"] == "SCT"
+
+    assert periodes[3]["type"] == "TEMPO"
+    assert periodes[3]["vent"] == "320° à 10 kt, rafales à 25 kt"
+      
+def test_extraire_horaires_periode():
+    assert extraire_horaires_periode("2208/2210") == ("2208", "2210")
+    assert extraire_horaires_periode("2223/2303") == ("2223", "2303")
+    assert extraire_horaires_periode(None) == (None, None)
+    
+def test_structure_horaires_periodes():
+    taf = (
+        "TAF LFOH 220500Z 2206/2306 "
+        "33015KT 9999 BKN020 "
+        "BECMG 2212/2216 33010KT "
+        "FM222000 25012KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    assert periodes[0]["debut"] == "2206"
+    assert periodes[0]["fin"] is None
+
+    assert periodes[1]["debut"] == "2212"
+    assert periodes[1]["fin"] == "2216"
+
+    assert periodes[2]["debut"] == "222000"
+    assert periodes[2]["fin"] is None
+    
+def test_heure_continue():
+    assert heure_continue("2206", 22) == 6
+    assert heure_continue("2212", 22) == 12
+    assert heure_continue("2223", 22) == 23
+    assert heure_continue("2303", 22) == 27
+    
+def test_heures_continues_dans_periodes():
+    taf = (
+        "TAF LFOH 220500Z 2206/2306 "
+        "33015KT 9999 BKN020 "
+        "BECMG 2212/2216 33010KT "
+        "BECMG 2223/2303 25012KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    assert periodes[0]["debut"] == "2206"
+    assert periodes[0]["fin"] is None
+
+    assert periodes[1]["debut_h"] == 12
+    assert periodes[1]["fin_h"] == 16
+
+    assert periodes[2]["debut_h"] == 23
+    assert periodes[2]["fin_h"] == 27
+    
+    assert periodes[0]["debut_h"] == 6
+    assert periodes[0]["fin_h"] is None

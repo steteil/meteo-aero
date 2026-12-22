@@ -35,21 +35,15 @@ async function chargerMeteo(icao) {
 						: periode.type;
 
 			return `
-				<div class="taf-period">
+				<div class="taf-period ${["PROB", "PROB_TEMPO"].includes(periode.type) ? "taf-prob" : ""}">
 					<h3>${titre}</h3>
 					<p><strong>Période :</strong> ${periode.periode || "Début de validité"}</p>
-					<p><strong>Vent :</strong> ${periode.vent}</p>
-					<p><strong>Visibilité :</strong> ${periode.visibilite}</p>
-					<p><strong>Nuages :</strong> ${
-						periode.nuages.length
-							? periode.nuages.map(n => `${n.code} ${n.altitude}`).join(" / ")
-							: "Non renseignés"
-					}</p>
-					<p><strong>Temps :</strong> ${
-						periode.temps_present.length
-							? periode.temps_present.join(" / ")
-							: "Aucun phénomène signalé"
-					}</p>
+					<p><strong>Vent :</strong> ${periode.conditions_apres?.vent || periode.vent}</p>
+					<p><strong>Visibilité :</strong> ${periode.conditions_apres?.visibilite || periode.visibilite}</p>
+					<p><strong>Nuages :</strong> ${(periode.conditions_apres?.nuages || periode.nuages).length ? (periode.conditions_apres?.nuages || periode.nuages).map(n => `${n.code} ${n.altitude}`).join(" / ")
+						: "Non renseignés"}</p>
+					<p><strong>Temps :</strong> ${(periode.conditions_apres?.temps_present || periode.temps_present).length? (periode.conditions_apres?.temps_present || periode.temps_present).join(" / ")
+						: "Aucun phénomène signalé"}</p>
 				</div>
 			`;
 		}).join("");

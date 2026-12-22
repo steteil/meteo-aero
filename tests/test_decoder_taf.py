@@ -1,5 +1,5 @@
 
-from decoder_taf import decoder_taf, decoder_periode_taf,decoder_parametres_periodes,extraire_horaires_periode,heure_continue
+from decoder_taf import decoder_taf, decoder_periode_taf,decoder_parametres_periodes,extraire_horaires_periode,heure_continue,conditions_a_heure
 
 
 def test_decoder_taf():
@@ -337,7 +337,13 @@ def test_tempo_apres_becmg_ne_modifie_pas_conditions_dominantes():
 
     assert periodes[3]["type"] == "TEMPO"
     assert periodes[3]["vent"] == "320° à 10 kt, rafales à 25 kt"
-      
+    
+    # Le TEMPO ne doit pas modifier les conditions dominantes
+    assert "conditions_apres" not in periodes[3]
+
+    assert periodes[2]["conditions_apres"]["vent"] == "330° à 04 kt"
+    assert periodes[2]["conditions_apres"]["visibilite"] == "10 km ou plus"
+    
 def test_extraire_horaires_periode():
     assert extraire_horaires_periode("2208/2210") == ("2208", "2210")
     assert extraire_horaires_periode("2223/2303") == ("2223", "2303")
@@ -389,3 +395,132 @@ def test_heures_continues_dans_periodes():
     
     assert periodes[0]["debut_h"] == 6
     assert periodes[0]["fin_h"] is None
+    
+def test_becmg_conditions_effectives_a_la_fin():
+    taf = (
+        "TAF LFOH 220500Z 2206/2306 "
+        "33015KT 9999 BKN020 "
+        "BECMG 2212/2216 33010KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    base = periodes[0]
+    becmg = periodes[1]
+
+    assert base["vent"] == "330° à 15 kt"
+
+    assert becmg["conditions_avant"]["vent"] == "330° à 15 kt"
+    assert becmg["conditions_apres"]["vent"] == "330° à 10 kt"
+
+    assert becmg["conditions_effectives_h"] == 16
+    
+def test_fm_conserve_parametres_non_modifies():
+    taf = (
+        "TAF LFOH 220500Z 2206/2306 "
+        "33015KT 9999 BKN020 "
+        "FM221200 25012KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    base = periodes[0]
+    fm = periodes[1]
+
+    assert fm["conditions_avant"]["vent"] == "330° à 15 kt"
+    assert fm["conditions_apres"]["vent"] == "250° à 12 kt"
+
+    assert fm["conditions_apres"]["visibilite"] == base["visibilite"]
+    assert fm["conditions_apres"]["nuages"] == base["nuages"]
+
+    assert fm["conditions_effectives_h"] == 12
+    
+
+def test_conditions_a_heure():
+    taf = (
+        "TAF LFOH 220500Z 2206/2306 "
+        "33015KT 9999 BKN020 "
+        "BECMG 2212/2216 33010KT "
+        "FM222000 25012KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    assert conditions_a_heure(periodes, 6)["dominantes"]["vent"] == "330° à 15 kt"
+
+    assert conditions_a_heure(periodes, 12)["dominantes"]["vent"] == "330° à 15 kt"
+
+    assert conditions_a_heure(periodes, 16)["dominantes"]["vent"] == "330° à 10 kt"
+
+    assert conditions_a_heure(periodes, 20)["dominantes"]["vent"] == "250° à 12 kt"
+
+def test_conditions_temporaires_a_heure():
+    taf = (
+        "TAF LFPO 220500Z 2206/2312 "
+        "33004KT 9999 BKN011 "
+        "PROB40 TEMPO 2206/2207 4000 -RA BKN008 "
+        "BECMG 2208/2210 SCT025 "
+        "TEMPO 2207/2213 32010G25KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    tempo = periodes[3]
+
+    assert tempo["type"] == "TEMPO"
+    assert tempo["debut_h"] == 7
+    assert tempo["fin_h"] == 13
+
+    assert tempo["vent"] == "320° à 10 kt, rafales à 25 kt"
+
+
+def test_conditions_a_heure_avec_tempo():
+    taf = (
+        "TAF LFPO 220500Z 2206/2312 "
+        "33004KT 9999 BKN011 "
+        "PROB40 TEMPO 2206/2207 4000 -RA BKN008 "
+        "BECMG 2208/2210 SCT025 "
+        "TEMPO 2207/2213 32010G25KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    resultat = conditions_a_heure(periodes, 10)
+
+    assert resultat["dominantes"]["vent"] == "330° à 04 kt"
+    assert resultat["dominantes"]["visibilite"] == "10 km ou plus"
+    assert resultat["dominantes"]["nuages"][0]["code"] == "SCT"
+
+    assert len(resultat["temporaires"]) == 1
+
+    assert resultat["temporaires"][0]["vent"] == (
+        "320° à 10 kt, rafales à 25 kt"
+    )
+
+
+def test_chevauchement_prob_tempo_et_tempo():
+    taf = (
+        "TAF LFPO 220500Z 2206/2312 "
+        "33004KT 9999 BKN011 "
+        "PROB40 TEMPO 2206/2207 4000 -RA BKN008 "
+        "BECMG 2208/2210 SCT025 "
+        "TEMPO 2207/2213 32010G25KT"
+    )
+
+    periodes = decoder_taf(taf)["periodes"]
+
+    # À 06 h 30 : seul le PROB40 TEMPO est actif
+    resultat_0630 = conditions_a_heure(periodes, 6.5)
+
+    assert len(resultat_0630["temporaires"]) == 1
+    assert resultat_0630["temporaires"][0]["type"] == "PROB_TEMPO"
+    assert resultat_0630["temporaires"][0]["probabilite"] == 40
+
+    # À 08 h : seul le second TEMPO est actif
+    resultat_08 = conditions_a_heure(periodes, 8)
+
+    assert len(resultat_08["temporaires"]) == 1
+    assert resultat_08["temporaires"][0]["type"] == "TEMPO"
+
+    # Le BECMG est toujours en transition
+    assert resultat_08["dominantes"]["nuages"][0]["code"] == "BKN"

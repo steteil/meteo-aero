@@ -239,6 +239,7 @@ def decoder_groupes_taf(groupes):
     return resultat
 
 
+
 def decoder_parametres_periodes(periodes):
     conditions_dominantes = {
         "vent": "Non disponible",
@@ -246,16 +247,33 @@ def decoder_parametres_periodes(periodes):
         "nuages": [],
         "temps_present": []
     }
-    
+
     jour_reference = None
 
     for periode in periodes:
         if periode.get("debut"):
             jour_reference = int(periode["debut"][:2])
             break
-    
+
+    def copier_conditions():
+        return {
+            "vent": conditions_dominantes["vent"],
+            "visibilite": conditions_dominantes["visibilite"],
+            "nuages": list(conditions_dominantes["nuages"]),
+            "temps_present": list(conditions_dominantes["temps_present"])
+        }
+
+    def appliquer_parametres(parametres):
+        for cle in ("vent", "visibilite"):
+            if parametres[cle] != "Non disponible":
+                conditions_dominantes[cle] = parametres[cle]
+
+        for cle in ("nuages", "temps_present"):
+            if parametres[cle]:
+                conditions_dominantes[cle] = parametres[cle]
+
     for periode in periodes:
-        
+
         periode["debut_h"] = (
             heure_continue(periode.get("debut"), jour_reference)
             if jour_reference is not None else None
@@ -265,33 +283,105 @@ def decoder_parametres_periodes(periodes):
             heure_continue(periode.get("fin"), jour_reference)
             if jour_reference is not None else None
         )
-        
+
         parametres = decoder_groupes_taf(periode["groupes"])
-
-        # Les groupes temporaires et probabilistes
-        # ne modifient pas les conditions dominantes.
-        if periode["type"] not in ("TEMPO", "PROB", "PROB_TEMPO"):
-
-            for cle in ("vent", "visibilite"):
-                if parametres[cle] != "Non disponible":
-                    conditions_dominantes[cle] = parametres[cle]
-
-            for cle in ("nuages", "temps_present"):
-                if parametres[cle]:
-                    conditions_dominantes[cle] = parametres[cle]
-
         periode.update(parametres)
 
-        # État des conditions dominantes après FM ou BECMG
-        if periode["type"] in ("FM", "BECMG"):
-            periode["conditions_apres"] = {
-                "vent": conditions_dominantes["vent"],
-                "visibilite": conditions_dominantes["visibilite"],
-                "nuages": list(conditions_dominantes["nuages"]),
-                "temps_present": list(conditions_dominantes["temps_present"])
-            }
+        type_periode = periode["type"]
+
+        if type_periode in ("TEMPO", "PROB", "PROB_TEMPO"):
+            continue
+
+        if type_periode == "BASE":
+            appliquer_parametres(parametres)
+
+        elif type_periode in ("FM", "BECMG"):
+
+            periode["conditions_avant"] = copier_conditions()
+
+            appliquer_parametres(parametres)
+
+            periode["conditions_apres"] = copier_conditions()
+
+            if type_periode == "FM":
+                periode["conditions_effectives_h"] = periode["debut_h"]
+
+            elif type_periode == "BECMG":
+                periode["conditions_effectives_h"] = periode["fin_h"]
 
     return periodes
+
+
+
+def conditions_a_heure(periodes, heure_h):
+    """
+    Retourne les conditions dominantes et temporaires
+    applicables à une heure donnée.
+    """
+
+    conditions = {
+        "vent": "Non disponible",
+        "visibilite": "Non disponible",
+        "nuages": [],
+        "temps_present": []
+    }
+
+    # Conditions initiales
+    for periode in periodes:
+        if periode["type"] == "BASE":
+            for cle in conditions:
+                if cle in periode:
+                    conditions[cle] = periode[cle]
+            break
+
+    # Changements dominants
+    changements = [
+        periode
+        for periode in periodes
+        if periode["type"] in ("FM", "BECMG")
+        and periode.get("conditions_effectives_h") is not None
+        and periode["conditions_effectives_h"] <= heure_h
+    ]
+
+    changements.sort(
+        key=lambda periode: periode["conditions_effectives_h"]
+    )
+
+    for periode in changements:
+        conditions = {
+            cle: list(valeur) if isinstance(valeur, list) else valeur
+            for cle, valeur in periode["conditions_apres"].items()
+        }
+
+    # Conditions temporaires actives
+    temporaires = []
+
+    for periode in periodes:
+        if periode["type"] not in ("TEMPO", "PROB", "PROB_TEMPO"):
+            continue
+
+        debut = periode.get("debut_h")
+        fin = periode.get("fin_h")
+
+        if debut is None or fin is None:
+            continue
+
+        if debut <= heure_h < fin:
+            temporaires.append({
+                "type": periode["type"],
+                "probabilite": periode.get("probabilite"),
+                "vent": periode["vent"],
+                "visibilite": periode["visibilite"],
+                "nuages": periode["nuages"],
+                "temps_present": periode["temps_present"]
+            })
+
+    return {
+        "dominantes": conditions,
+        "temporaires": temporaires
+    }
+
+
 
 
 def decoder_taf(taf):

@@ -1,0 +1,33 @@
+Ouvre PowerShell depuis Windows.
+---- cd C:\Users\Utilisateur\meteo-aero
+
+Activer l'environnement Python
+---- .venv\Scripts\Activate.ps1
+on doit voir (.venv) PS C:\Users\Utilisateur\meteo-aero>
+
+Démarrer le serveur Flask
+---- py app.py
+
+Ouvrir l'application
+---- http://127.0.0.1:5000
+
+Pour terminer : 
+coupe Flask avec Crtl+C
+
+Mise à jour du git-hub
+git add .
+git commit -m "Mise à jour du projet"
+git push
+
+Le 22 décembre 2026 au matin
+Fonctionnel
+ Déjà réalisé
+- Application Flask opérationnelle.
+- Interface bleu nuit.
+- Récupération des vrais METAR et TAF via AviationWeather.gov.
+- Décodage METAR : vent, visibilité, températures, point de rosée, QNH, nuages, plafond et temps présent.
+- Premier décodeur TAF avec séparation des périodes.
+- Affichage dynamique dans la page web.
+- Tests pytest validés.
+- Git et GitHub opérationnels.
+

@@ -146,3 +146,28 @@ def test_decoder_taf_avec_periodes():
     assert resultat["periodes"][1]["type"] == "TEMPO"
     assert resultat["periodes"][1]["visibilite"] == "4000 m"
     assert "Pluie (faible)" in resultat["periodes"][1]["temps_present"]
+    
+
+def test_periode_fm():
+    taf = (
+        "TAF LFOH 211800Z 2118/2224 "
+        "23010KT 9999 BKN020 "
+        "FM220000 26015KT 8000 SCT030"
+    )
+
+    resultat = decoder_taf(taf)
+    periodes = resultat["periodes"]
+
+    assert len(periodes) == 2
+
+    # Prévision initiale
+    assert periodes[0]["type"] == "BASE"
+    assert periodes[0]["vent"] == "230° à 10 kt"
+
+    # Nouvelle prévision à partir du 22 à 00 UTC
+    assert periodes[1]["type"] == "FM"
+    assert periodes[1]["periode"] == "220000"
+    assert periodes[1]["vent"] == "260° à 15 kt"
+    assert periodes[1]["visibilite"] == "8000 m"
+    
+    

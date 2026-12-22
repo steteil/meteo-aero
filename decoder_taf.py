@@ -177,30 +177,67 @@ def decoder_periode_taf(groupes):
 
     return periodes
 
+def decoder_groupes_taf(groupes):
+    resultat = {
+        "vent": "Non disponible",
+        "visibilite": "Non disponible",
+        "nuages": [],
+        "temps_present": []
+    }
+
+    for groupe in groupes:
+        vent = decoder_vent_taf(groupe)
+        if vent:
+            resultat["vent"] = vent
+
+        visibilite = decoder_visibilite_taf(groupe)
+        if visibilite:
+            resultat["visibilite"] = visibilite
+
+        nuage = decoder_nuages_taf(groupe)
+        if nuage:
+            resultat["nuages"].append(nuage)
+
+        temps = decoder_temps_taf(groupe)
+        if temps:
+            resultat["temps_present"].append(temps)
+
+    return resultat
+
 
 def decoder_parametres_periodes(periodes):
+    conditions_dominantes = {
+        "vent": "Non disponible",
+        "visibilite": "Non disponible",
+        "nuages": [],
+        "temps_present": []
+    }
+
     for periode in periodes:
-        periode["vent"] = "Non disponible"
-        periode["visibilite"] = "Non disponible"
-        periode["nuages"] = []
-        periode["temps_present"] = []
+        parametres = decoder_groupes_taf(periode["groupes"])
 
-        for groupe in periode["groupes"]:
-            vent = decoder_vent_taf(groupe)
-            if vent:
-                periode["vent"] = vent
+        # Les groupes temporaires et probabilistes
+        # ne modifient pas les conditions dominantes.
+        if periode["type"] not in ("TEMPO", "PROB", "PROB_TEMPO"):
 
-            visibilite = decoder_visibilite_taf(groupe)
-            if visibilite:
-                periode["visibilite"] = visibilite
+            for cle in ("vent", "visibilite"):
+                if parametres[cle] != "Non disponible":
+                    conditions_dominantes[cle] = parametres[cle]
 
-            nuage = decoder_nuages_taf(groupe)
-            if nuage:
-                periode["nuages"].append(nuage)
+            for cle in ("nuages", "temps_present"):
+                if parametres[cle]:
+                    conditions_dominantes[cle] = parametres[cle]
 
-            temps = decoder_temps_taf(groupe)
-            if temps:
-                periode["temps_present"].append(temps)
+        periode.update(parametres)
+
+        # État des conditions dominantes après FM ou BECMG
+        if periode["type"] in ("FM", "BECMG"):
+            periode["conditions_apres"] = {
+                "vent": conditions_dominantes["vent"],
+                "visibilite": conditions_dominantes["visibilite"],
+                "nuages": list(conditions_dominantes["nuages"]),
+                "temps_present": list(conditions_dominantes["temps_present"])
+            }
 
     return periodes
 

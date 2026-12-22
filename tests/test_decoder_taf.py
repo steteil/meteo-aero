@@ -170,4 +170,85 @@ def test_periode_fm():
     assert periodes[1]["vent"] == "260° à 15 kt"
     assert periodes[1]["visibilite"] == "8000 m"
     
+def test_becmg_taf():
+    taf = (
+        "TAF LFOH 211800Z 2118/2224 "
+        "23010KT 9999 BKN020 "
+        "BECMG 2200/2202 26015KT 8000 SCT030"
+    )
+
+    resultat = decoder_taf(taf)
+    periodes = resultat["periodes"]
+
+    assert len(periodes) == 2
+
+    # Prévision initiale
+    assert periodes[0]["type"] == "BASE"
+    assert periodes[0]["vent"] == "230° à 10 kt"
+
+    # Conditions prévues après évolution
+    assert periodes[1]["type"] == "BECMG"
+    assert periodes[1]["periode"] == "2200/2202"
+    assert periodes[1]["vent"] == "260° à 15 kt"
+    assert periodes[1]["visibilite"] == "8000 m" 
+
+def test_conditions_apres_becmg():
+    taf = (
+        "TAF LFOH 211800Z 2118/2224 "
+        "23010KT 9999 BKN020 "
+        "BECMG 2200/2202 26015KT 8000 SCT030"
+    )
+
+    resultat = decoder_taf(taf)
+
+    becmg = resultat["periodes"][1]
+
+    assert becmg["conditions_apres"]["vent"] == "260° à 15 kt"
+    assert becmg["conditions_apres"]["visibilite"] == "8000 m"
+    assert becmg["conditions_apres"]["nuages"][0]["altitude"] == "3000 ft"   
+
+def test_becmg_conserve_parametres_non_modifies():
+    taf = (
+        "TAF LFOH 211800Z 2118/2224 "
+        "23010KT 9999 BKN020 "
+        "BECMG 2200/2202 26015KT"
+    )
+
+    resultat = decoder_taf(taf)
+    becmg = resultat["periodes"][1]
+
+    assert becmg["conditions_apres"]["vent"] == "260° à 15 kt"
+    assert becmg["conditions_apres"]["visibilite"] == "10 km ou plus"
+    assert becmg["conditions_apres"]["nuages"][0]["altitude"] == "2000 ft"
+
+def test_tempo_ne_modifie_pas_conditions_dominantes():
+    taf = (
+        "TAF LFOH 211800Z 2118/2224 "
+        "23010KT 9999 BKN020 "
+        "TEMPO 2120/2124 3000 -RA "
+        "BECMG 2200/2202 26015KT"
+    )
+
+    resultat = decoder_taf(taf)
+    periodes = resultat["periodes"]
+
+    becmg = next(p for p in periodes if p["type"] == "BECMG")
+
+    assert becmg["conditions_apres"]["visibilite"] == "10 km ou plus"
+    assert becmg["conditions_apres"]["temps_present"] == []    
     
+def test_fm_conserve_parametres_non_modifies():
+    taf = (
+        "TAF LFOH 211800Z 2118/2224 "
+        "23010KT 9999 BKN020 "
+        "FM220000 26015KT"
+    )
+
+    resultat = decoder_taf(taf)
+    fm = resultat["periodes"][1]
+
+    assert fm["type"] == "FM"
+    assert fm["vent"] == "260° à 15 kt"
+
+    assert fm["conditions_apres"]["visibilite"] == "10 km ou plus"
+    assert fm["conditions_apres"]["nuages"][0]["altitude"] == "2000 ft"

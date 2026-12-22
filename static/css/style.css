@@ -228,6 +228,16 @@ select {
     font-weight: bold;
 }
 
+#informations-pistes {
+    text-align: left;
+    color: #9daec2;
+    font-size: 0.85rem;
+    margin-top: 8px;
+}
+
+#informations-pistes p {
+    margin: 4px 0;
+}
 
 footer {
     text-align: center;

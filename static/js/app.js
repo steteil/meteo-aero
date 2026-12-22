@@ -345,7 +345,8 @@ function afficherChronologieTAF(taf) {
 function afficherOrientation(pistes, vent) {
     const conteneur = document.getElementById("schema-orientation");
     const informations = document.getElementById("informations-vent");
-
+	const informationsPistes = document.getElementById("informations-pistes");
+	
     const centreX = 180;
     const centreY = 150;
     const longueur = 120;
@@ -492,6 +493,13 @@ function afficherOrientation(pistes, vent) {
                 ? `, rafales ${vent.rafale_vent} kt`
                 : "");
     }
+	
+	informationsPistes.innerHTML = pistes.map(piste => `
+    <p>
+        <strong>Piste ${piste.qfu_1}/${piste.qfu_2} :</strong>
+        ${piste.surface}
+    </p>
+	`).join("");
 }
 
 async function chargerMeteo(icao) {

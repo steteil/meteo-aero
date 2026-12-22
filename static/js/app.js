@@ -1,3 +1,296 @@
+function formaterChangements(avant, apres) {
+    const afficherNuages = nuages =>
+        nuages.map(n => `${n.code} ${n.altitude}`).join(" / ") || "Aucun";
+
+    const afficherTemps = temps =>
+        temps.join(" / ") || "Aucun";
+
+    const parametres = [
+        {
+            nom: "Vent",
+            avant: avant.vent,
+            apres: apres.vent
+        },
+        {
+            nom: "Visibilité",
+            avant: avant.visibilite,
+            apres: apres.visibilite
+        },
+        {
+            nom: "Nuages",
+            avant: afficherNuages(avant.nuages),
+            apres: afficherNuages(apres.nuages)
+        },
+        {
+            nom: "Temps",
+            avant: afficherTemps(avant.temps_present),
+            apres: afficherTemps(apres.temps_present)
+        }
+    ];
+
+    const changements = parametres.filter(
+        p => p.avant !== p.apres
+    );
+
+    if (changements.length === 0) {
+        return ["Aucun changement de paramètre décodé."];
+    }
+
+    return changements.flatMap(p => [
+        `${p.nom} avant : ${p.avant}`,
+        `${p.nom} après : ${p.apres}`
+    ]);
+}
+
+Chart.register(ChartDataLabels);
+function afficherChronologieTAF(taf) {
+    const conteneur = document.getElementById("taf-timeline");
+	
+	conteneur.innerHTML = `
+        <canvas id="taf-chart"></canvas>
+    `;
+
+	const periodes = taf.periodes;
+
+	if (!periodes || periodes.length === 0) {
+		conteneur.innerHTML = "<p>Aucune prévision disponible.</p>";
+		return;
+	}
+
+	const debut = periodes[0].debut_h;
+	const fin = debut + 24;
+	
+	const changements = periodes
+    .filter(p =>
+        ["FM", "BECMG"].includes(p.type) &&
+        p.conditions_effectives_h !== null &&
+        p.conditions_effectives_h !== undefined
+    )
+    .sort((a, b) =>
+        a.conditions_effectives_h - b.conditions_effectives_h
+    );
+
+	const segments = [];
+
+	let heureActuelle = debut;
+	let conditionsActuelles = periodes[0].conditions_apres || periodes[0];
+
+	for (const changement of changements) {
+		const heureChangement = changement.conditions_effectives_h;
+
+		if (heureChangement > heureActuelle) {
+			segments.push({
+				debut: heureActuelle,
+				fin: Math.min(heureChangement, fin),
+				conditions: conditionsActuelles
+			});
+		}
+
+		heureActuelle = heureChangement;
+		conditionsActuelles = changement.conditions_apres;
+	}
+
+	if (heureActuelle < fin) {
+		segments.push({
+			debut: heureActuelle,
+			fin: fin,
+			conditions: conditionsActuelles
+		});
+	}
+
+	const temporaires = periodes
+		.filter(p =>
+			["TEMPO", "PROB", "PROB_TEMPO"].includes(p.type) &&
+			p.debut_h !== null &&
+			p.fin_h !== null
+		)
+		.map(p => ({
+			x: [p.debut_h, p.fin_h],
+			y: "Temporaires",
+			type: p.type,
+			probabilite: p.probabilite,
+			conditions: p
+		}));
+		
+	const transitions = periodes
+		.filter(p =>
+			p.type === "BECMG" &&
+			p.debut_h !== null &&
+			p.fin_h !== null
+		)
+		.map(p => ({
+			x: [p.debut_h, p.fin_h],
+			y: "Transitions BECMG",
+			type: "BECMG",
+			conditions_avant: p.conditions_avant,
+			conditions_apres: p.conditions_apres
+		}));
+	
+	const donneesGraphique = {
+		datasets: [
+			{
+				label: "Conditions dominantes",
+				data: segments.map(s => ({
+					x: [s.debut, s.fin],
+					y: "Dominantes",
+					conditions: s.conditions
+				})),
+				backgroundColor: "#4b9cd3",
+				borderRadius: 4,
+				barThickness: 32,
+				borderWidth: 2,
+				borderColor: "#172235",
+				grouped: false,
+				datalabels: {
+					display: true,
+					color: "#ffffff",
+					font: {
+						size: 10
+					},
+					formatter: (valeur, contexte) => {
+						const c = valeur.conditions;
+
+						return [
+							c.vent,
+							c.visibilite
+						];
+					}
+				}
+			},
+			{
+				label: "Conditions temporaires",
+				data: temporaires,
+				backgroundColor: "#e5a84b",
+				borderRadius: 4,
+				barThickness: 24,
+				grouped: false,
+				datalabels: {
+					display: true,
+					color: "#172235",
+					font: {
+						size: 10,
+						weight: "bold"
+					},
+					formatter: valeur => {
+						if (valeur.type === "PROB_TEMPO") {
+							return `PROB ${valeur.probabilite}%`;
+						}
+
+						if (valeur.type === "PROB") {
+							return `PROB ${valeur.probabilite}%`;
+						}
+
+						return "TEMPO";
+					}
+				}
+			},
+			{
+				label: "Transitions BECMG",
+				data: transitions,
+				backgroundColor: "#a78bca",
+				borderRadius: 4,
+				barThickness: 24,
+				grouped: false,
+				datalabels: {
+					display: true,
+					color: "#ffffff",
+					font: {
+						size: 10,
+						weight: "bold"
+					},
+					formatter: () => "BECMG"
+				}
+			}
+		]
+	};
+
+	new Chart(document.getElementById("taf-chart"), {
+		type: "bar",
+		data: donneesGraphique,
+		options: {
+			indexAxis: "y",
+			responsive: true,
+			maintainAspectRatio: false,
+			scales: {
+				x: {
+					type: "linear",
+					min: debut,
+					max: fin,
+					title: {
+						display: true,
+						text: "Heures UTC"
+					},
+					ticks: {
+						stepSize: 2,
+						callback: valeur => {
+						const jour = Math.floor(valeur / 24);
+						const heure = ((valeur % 24) + 24) % 24;
+
+						const heureFormatee = String(heure).padStart(2, "0") + " h";
+
+						return jour > 0
+							? `${heureFormatee} (J+${jour})`
+							: heureFormatee;
+						}
+					},
+					grid: {
+						display: true,
+						color: "rgba(157, 174, 194, 0.15)",
+						lineWidth: 1
+					},
+				},
+				y: {
+					type: "category",
+					labels: [
+						"Dominantes",
+						"Transitions BECMG",
+						"Temporaires"
+					],
+					offset: true
+				}
+			},
+			plugins: {
+				legend: {
+					position: "bottom"
+				},
+				tooltip: {
+					callbacks: {
+						label: contexte => {
+							const p = contexte.raw;
+
+							if (p.type === "BECMG") {
+								return [
+									"Transition BECMG",
+									"Conditions avant :",
+									...formaterChangements( p.conditions_avant, p.conditions_apres)
+									]; 
+								}
+
+							const c = p.conditions;
+
+							const titre = p.type === "PROB_TEMPO"
+								? `PROB ${p.probabilite}% TEMPO`
+								: p.type === "PROB"
+									? `PROB ${p.probabilite}%`
+									: p.type === "TEMPO"
+										? "TEMPO"
+										: "Conditions dominantes";
+
+							return [
+								titre,
+								`Vent : ${c.vent}`,
+								`Visibilité : ${c.visibilite}`,
+								`Nuages : ${c.nuages.map(n => n.code + " " + n.altitude).join(" / ") || "Non renseignés"}`,
+								`Temps : ${c.temps_present.join(" / ") || "Aucun phénomène"}`
+							];
+						}
+					}
+				}
+			}
+		}
+	});
+}
+
 
 async function chargerMeteo(icao) {
     const metar = document.getElementById("metar");
@@ -22,6 +315,8 @@ async function chargerMeteo(icao) {
 		const p = donnees.parametres;
 		
 		const t = donnees.parametres_taf;
+		
+		afficherChronologieTAF(t);
 		
 		const tafDecode = document.querySelector("#taf-decode");
 

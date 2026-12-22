@@ -106,6 +106,9 @@ select {
 
 .parameter strong {
     font-size: 20px;
+    display: block;
+    font-size: 17px;
+    line-height: 1.5;
 }
 
 /* Organisation des périodes TAF */
@@ -151,6 +154,25 @@ select {
     font-size: 13px;
 }
 
+/* Chronologie TAF */
+
+.taf-timeline-card {
+    grid-column: 1 / -1;
+}
+
+.timeline-subtitle {
+    color: #9daec2;
+    font-size: 0.85rem;
+    margin-top: -8px;
+}
+
+#taf-timeline {
+    width: 100%;
+    min-height: 260px;
+    margin-top: 15px;
+    overflow-x: auto;
+}
+
 footer {
     text-align: center;
     color: var(--muted);
@@ -158,11 +180,7 @@ footer {
     font-size: 12px;
 }
 
-.parameter strong {
-    display: block;
-    font-size: 17px;
-    line-height: 1.5;
-}
+
 
 @media (max-width: 650px) {
     header {

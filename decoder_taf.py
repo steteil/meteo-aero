@@ -421,7 +421,8 @@ def decoder_taf(taf):
 
         # Période de validité : 2118/2224
         if re.fullmatch(r"\d{4}/\d{4}", groupe):
-            resultat["validite"] = groupe
+            if resultat["validite"] is None:
+                resultat["validite"] = groupe
             
         # Vent
         vent = decoder_vent_taf(groupe)

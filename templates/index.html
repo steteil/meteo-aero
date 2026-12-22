@@ -51,6 +51,17 @@
 					<p>Chargement des prévisions...</p>
 				</div>
 			</article>
+			
+			<article class="card taf-timeline-card">
+                <h2>Évolution des conditions prévues</h2>
+                <p class="timeline-subtitle">
+                    Chronologie du TAF — heures UTC
+                </p>
+
+                <div id="taf-timeline">
+                    <p>Chargement de la chronologie...</p>
+                </div>
+            </article>
 
             <article class="card">
                 <h2>Observations</h2>
@@ -76,6 +87,8 @@
         MÉTÉO AÉRO — Projet personnel d'apprentissage
     </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

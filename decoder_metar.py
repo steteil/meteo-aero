@@ -23,6 +23,9 @@ def decoder_metar(metar):
         "temps_present": [],
         "qnh": "Non disponible",
         "plafond": "Non déterminé",
+        "direction_vent": None,
+        "vitesse_vent": None,
+        "rafale_vent": None,
     }
 
     groupes = metar.split()
@@ -44,6 +47,11 @@ def decoder_metar(metar):
 
         if vent:
             direction, vitesse, rafale = vent.groups()
+            resultat["direction_vent"] = (
+                int(direction) if direction != "VRB" else None
+            )
+            resultat["vitesse_vent"] = int(vitesse)
+            resultat["rafale_vent"] = int(rafale) if rafale else None
 
             if direction == "VRB":
                 texte = f"Variable, {vitesse} kt"

@@ -342,6 +342,157 @@ function afficherChronologieTAF(taf) {
 	});
 }
 
+function afficherOrientation(pistes, vent) {
+    const conteneur = document.getElementById("schema-orientation");
+    const informations = document.getElementById("informations-vent");
+
+    const centreX = 180;
+    const centreY = 150;
+    const longueur = 120;
+
+    let svg = `
+        <svg viewBox="0 0 360 300"
+             width="100%"
+             style="max-width: 420px; display: block; margin: auto;">
+
+            <circle cx="180" cy="150" r="125"
+                    fill="none" stroke="#64748b"
+                    stroke-width="1.5" opacity="0.7"/>
+
+            <!-- Axes cardinaux -->
+            <line x1="180" y1="25" x2="180" y2="275"
+                  stroke="#64748b" stroke-width="0.7"
+                  stroke-dasharray="3 5" opacity="0.5"/>
+
+            <line x1="55" y1="150" x2="305" y2="150"
+                  stroke="#64748b" stroke-width="0.7"
+                  stroke-dasharray="3 5" opacity="0.5"/>
+
+            <!-- Points cardinaux -->
+            <text x="180" y="16" text-anchor="middle"
+                  fill="#60a5fa" font-size="15" font-weight="bold">N</text>
+
+            <text x="180" y="294" text-anchor="middle"
+                  fill="#94a3b8" font-size="13">S</text>
+
+            <text x="350" y="154" text-anchor="middle"
+                  fill="#94a3b8" font-size="13">E</text>
+
+            <text x="10" y="154" text-anchor="middle"
+                  fill="#94a3b8" font-size="13">O</text>
+    `;
+
+    pistes.forEach(piste => {
+        const angle = piste.orientation_1 * Math.PI / 180;
+        const dx = Math.sin(angle) * longueur / 2;
+        const dy = -Math.cos(angle) * longueur / 2;
+
+		svg += `
+			<!-- Piste -->
+			<line x1="${centreX - dx}" y1="${centreY - dy}"
+				  x2="${centreX + dx}" y2="${centreY + dy}"
+				  stroke="#e2e8f0" stroke-width="13"
+				  stroke-linecap="round"/>
+
+			<!-- Axe de piste -->
+			<line x1="${centreX - dx}" y1="${centreY - dy}"
+				  x2="${centreX + dx}" y2="${centreY + dy}"
+				  stroke="#64748b" stroke-width="1.5"
+				  stroke-dasharray="5 5"/>
+
+			<!-- QFU 1 -->
+			<rect x="${centreX - dx * 1.25 - 17}"
+				  y="${centreY - dy * 1.25 - 11}"
+				  width="34" height="22" rx="6"
+				  fill="#1e3a5f"/>
+
+			<text x="${centreX - dx * 1.25}"
+				  y="${centreY - dy * 1.25}"
+				  fill="white" font-size="12"
+				  font-weight="bold"
+				  text-anchor="middle"
+				  dominant-baseline="middle">
+				${piste.qfu_1}
+			</text>
+
+			<!-- QFU 2 -->
+			<rect x="${centreX + dx * 1.25 - 17}"
+				  y="${centreY + dy * 1.25 - 11}"
+				  width="34" height="22" rx="6"
+				  fill="#1e3a5f"/>
+
+			<text x="${centreX + dx * 1.25}"
+				  y="${centreY + dy * 1.25}"
+				  fill="white" font-size="12"
+				  font-weight="bold"
+				  text-anchor="middle"
+				  dominant-baseline="middle">
+				${piste.qfu_2}
+			</text>
+		`;
+    });
+
+	// Direction du vent : de sa provenance vers sa destination
+	if (vent.direction_vent !== null &&
+		vent.direction_vent !== undefined) {
+
+		const angleOrigine = vent.direction_vent * Math.PI / 180;
+		const angleDestination = (vent.direction_vent + 180) * Math.PI / 180;
+
+		const rayon = 94;
+
+		const x1 = centreX + Math.sin(angleOrigine) * rayon;
+		const y1 = centreY - Math.cos(angleOrigine) * rayon;
+
+		const x2 = centreX + Math.sin(angleDestination) * rayon;
+		const y2 = centreY - Math.cos(angleDestination) * rayon;
+
+		svg += `
+			<defs>
+				<marker id="fleche-vent"
+						markerWidth="12" markerHeight="12"
+						refX="-5" refY="6"
+						orient="auto"
+						markerUnits="userSpaceOnUse">
+					<path d="M1,1 L1,11 L11,6 z"
+						  fill="#f59e0b"
+						  stroke="#7c2d12"
+						  stroke-width="0.8"/>
+				</marker>
+			</defs>
+
+			<line x1="${x1}" y1="${y1}"
+				  x2="${x2}" y2="${y2}"
+				  stroke="#f59e0b"
+				  stroke-width="4.5"
+				  stroke-linecap="round"
+				  marker-end="url(#fleche-vent)"/>
+		`;
+	}
+	
+	svg += `
+		<circle cx="${centreX}" cy="${centreY}" r="5"
+				fill="#f8fafc"
+				stroke="#334155"
+				stroke-width="2"/>
+	`;
+	
+    svg += `</svg>`;
+
+    conteneur.innerHTML = svg;
+
+    if (vent.direction_vent === null ||
+        vent.direction_vent === undefined) {
+        informations.textContent =
+            `Vent variable : ${vent.vitesse_vent ?? "?"} kt`;
+    } else {
+        informations.textContent =
+            `Vent venant du ${vent.direction_vent}° — ${vent.vitesse_vent} kt` +
+            (vent.rafale_vent
+                ? `, rafales ${vent.rafale_vent} kt`
+                : "");
+    }
+}
 
 async function chargerMeteo(icao) {
     const metar = document.getElementById("metar");
@@ -364,6 +515,8 @@ async function chargerMeteo(icao) {
 		metar.textContent = donnees.metar;
 
 		const p = donnees.parametres;
+		
+		afficherOrientation(donnees.pistes, p);
 		
 		const t = donnees.parametres_taf;
 		

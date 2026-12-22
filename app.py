@@ -8,9 +8,26 @@ app = Flask(__name__)
 BASE_URL = "https://aviationweather.gov/api/data"
 
 AERODROMES = {
-    "LFOH": "Le Havre-Octeville",
-    "LFPG": "Paris Charles-de-Gaulle",
-    "LFPO": "Paris-Orly",
+    "LFOH": {
+        "nom": "Le Havre-Octeville",
+        "pistes": [
+            {
+                "qfu_1": "04",
+                "orientation_1": 42,
+                "qfu_2": "22",
+                "orientation_2": 222,
+                "surface": "Revêtue"
+            }
+        ]
+    },
+    "LFPG": {
+        "nom": "Paris Charles-de-Gaulle",
+        "pistes": []
+    },
+    "LFPO": {
+        "nom": "Paris-Orly",
+        "pistes": []
+    }
 }
 
 
@@ -53,8 +70,9 @@ def meteo(icao):
         parametres_taf = decoder_taf(taf)
 
         return jsonify({
-            "aerodrome": AERODROMES[icao],
+            "aerodrome": AERODROMES[icao]["nom"],
             "icao": icao,
+            "pistes": AERODROMES[icao]["pistes"],
             "metar": metar or "Aucun METAR disponible.",
             "taf": taf or "Aucun TAF disponible.",
             "parametres": parametres,

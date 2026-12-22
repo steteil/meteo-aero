@@ -46,6 +46,57 @@ Chart.register(ChartDataLabels);
 function afficherChronologieTAF(taf) {
     const conteneur = document.getElementById("taf-timeline");
 	
+	const titre = document.getElementById("titre-timeline");
+
+	if (taf.validite && taf.date_emission) {
+		const jourEmission = parseInt(
+			taf.date_emission.substring(0, 2), 10
+		);
+
+		const jourValidite = parseInt(
+			taf.validite.substring(0, 2), 10
+		);
+
+		const maintenant = new Date();
+
+		// Retrouver le mois et l'année de l'émission
+		let annee = maintenant.getUTCFullYear();
+		let mois = maintenant.getUTCMonth();
+
+		let dateEmission = new Date(
+			Date.UTC(annee, mois, jourEmission)
+		);
+
+		const ecart = dateEmission - maintenant;
+
+		if (ecart > 15 * 24 * 60 * 60 * 1000) {
+			dateEmission.setUTCMonth(dateEmission.getUTCMonth() - 1);
+		} else if (ecart < -15 * 24 * 60 * 60 * 1000) {
+			dateEmission.setUTCMonth(dateEmission.getUTCMonth() + 1);
+		}
+
+		// Déterminer la date de début de validité
+		let dateValidite = new Date(Date.UTC(
+			dateEmission.getUTCFullYear(),
+			dateEmission.getUTCMonth(),
+			jourValidite
+		));
+
+		if (dateValidite < dateEmission) {
+			dateValidite.setUTCMonth(dateValidite.getUTCMonth() + 1);
+		}
+
+		const dateFormatee = dateValidite.toLocaleDateString("fr-FR", {
+			day: "numeric",
+			month: "long",
+			year: "numeric",
+			timeZone: "UTC"
+		});
+
+		titre.textContent =
+			`Évolution des conditions prévues — ${dateFormatee}`;
+	}
+	
 	conteneur.innerHTML = `
         <canvas id="taf-chart"></canvas>
     `;
